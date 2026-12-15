@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تغییر لینک و دانلود جلسه</title>
+    <style>
+        body {
+            font-family: 'Tahoma', sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 400px;
+            text-align: center;
+        }
+        h2 { color: #333; margin-bottom: 20px; font-size: 1.2rem; }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .footer {
+            margin-top: 15px;
+            font-size: 12px;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>تبدیل لینک جلسه به فایل Zip</h2>
+    
+    <input type="text" id="urlInput" placeholder="آدرس جلسه را وارد کنید (my-uni.com/ABC...)">
+    <input type="text" id="nameInput" placeholder="نام فایل برای ذخیره (مثلاً session1)">
+    
+    <button onclick="downloadSession()">ساخت لینک و دانلود</button>
+
+</div>
+
+<script>
+    function downloadSession() {
+        const urlValue = document.getElementById('urlInput').value.trim();
+        let fileName = document.getElementById('nameInput').value.trim();
+
+        if (!urlValue) {
+            alert("لطفاً آدرس جلسه را وارد کنید.");
+            return;
+        }
+
+
+        if (!fileName) {
+            fileName = 'temp';
+        }
+
+        try {
+
+            let validUrl = urlValue.startsWith('http') ? urlValue : 'https://' + urlValue;
+            const urlObj = new URL(validUrl);
+            
+
+            const pathParts = urlObj.pathname.split('/').filter(part => part.length > 0);
+            
+            if (pathParts.length < 1) {
+                alert("فرمت آدرس وارد شده صحیح نیست.");
+                return;
+            }
+
+            const sessionID = pathParts[0];
+            const domain = urlObj.hostname;
+            const protocol = urlObj.protocol;
+
+
+            const finalUrl = `${protocol}//${domain}/${sessionID}/output/${fileName}.zip?download=zip`;
+
+
+            window.location.href = finalUrl;
+
+        } catch (error) {
+            alert("خطا در پردازش آدرس. لطفا آدرس را به طور کامل وارد کنید.");
+            console.error(error);
+        }
+    }
+</script>
+
+</body>
+</html>

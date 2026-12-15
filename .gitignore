@@ -1,0 +1,19 @@
+# Runtime caches & user outputs
+workspace_cache/
+outputs/
+settings.json
+
+# Built binaries & installers (exceeds GitHub 100MB limit)
+dist/
+target/
+windows_installer/ffmpeg_bin/
+windows_installer/build_tmp/
+windows_installer/build_dist/
+android_app/.gradle/
+android_app/build/
+android_app/app/build/
+
+# OS & Python
+.DS_Store
+__pycache__/
+*.pyc
