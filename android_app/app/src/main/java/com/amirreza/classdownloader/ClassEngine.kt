@@ -155,8 +155,10 @@ class ClassEngine(private val context: Context) {
     // MARK: - URL Parser
     fun sanitizeFilename(name: String, fallback: String = "session"): String {
         val cleaned = name.trim()
+            .replace("\uFFFD", "")
             .replace(Regex("[<>:\"/\\\\|?*\\x00-\\x1f]+"), "_")
             .replace(Regex("\\s+"), "_")
+            .replace(Regex("_+"), "_")
             .trim('.', '_')
         return cleaned.ifEmpty { fallback }
     }

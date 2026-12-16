@@ -206,6 +206,7 @@ def create_handler(state: AppState):
                     "app_name": APP_NAME,
                     "author": APP_AUTHOR,
                     "version": APP_VERSION,
+                    "platform": platform.system().lower(),
                     "ffmpeg_available": bool(get_ffmpeg_path()),
                     "ffprobe_available": bool(get_ffprobe_path()),
                     "output_dir": str(OUTPUT_DIR),

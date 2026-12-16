@@ -26,9 +26,16 @@ class LocalWebServer(
         jsonResp(JSONObject().put("error", msg), status)
 
     private fun readJsonBody(session: IHTTPSession): JSONObject {
-        val map = HashMap<String, String>()
-        session.parseBody(map)
-        val raw = map["postData"] ?: "{}"
+        val len = session.headers["content-length"]?.toIntOrNull() ?: 0
+        if (len <= 0) return JSONObject()
+        val buf = ByteArray(len)
+        var offset = 0
+        while (offset < len) {
+            val read = session.inputStream.read(buf, offset, len - offset)
+            if (read <= 0) break
+            offset += read
+        }
+        val raw = String(buf, 0, offset, Charsets.UTF_8)
         return if (raw.isBlank()) JSONObject() else JSONObject(raw)
     }
 
@@ -112,7 +119,8 @@ class LocalWebServer(
                     uri == "/api/status" -> jsonResp(JSONObject().apply {
                         put("app_name", "Class Downloader")
                         put("author", "AmiRRezA")
-                        put("version", "2.0.0")
+                        put("version", "2.1.0")
+                        put("platform", "android")
                         put("ffmpeg_available", true)
                         put("ffprobe_available", true)
                         put("output_dir", engine.outputDir.absolutePath)

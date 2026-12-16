@@ -10,7 +10,7 @@ from typing import Any, Dict, Optional
 
 APP_NAME = "Class Downloader"
 APP_AUTHOR = "AmiRRezA"
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 APP_NAME = "Class Downloader"
 BUNDLE_ID = "com.amirreza.classdownloader"
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 
 def generate_icon_png(out_png: Path, size: int = 1024) -> None:

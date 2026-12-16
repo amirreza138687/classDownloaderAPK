@@ -2,7 +2,7 @@
 ; Produces: Class-Downloader-Setup.exe
 
 #define MyAppName "Class Downloader"
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.1.0"
 #define MyAppPublisher "AmiRRezA"
 #define MyAppExeName "ClassDownloader.exe"
 

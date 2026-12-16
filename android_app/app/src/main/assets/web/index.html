@@ -2,77 +2,70 @@
 <html lang="fa" dir="rtl" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>استودیو دانلود کلاس آنلاین</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
     <div class="ambient-bg" aria-hidden="true">
         <div class="glow glow-1"></div>
         <div class="glow glow-2"></div>
-        <div class="glow glow-3"></div>
     </div>
 
     <div class="app-shell">
-        <!-- Luxury Header -->
+        <!-- Minimal Luxury Header -->
         <header class="app-header glass">
             <div class="brand">
                 <div class="brand-logo" aria-hidden="true">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                         <path d="M12 3L2 8.5L12 14L22 8.5L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
                         <path d="M6 11V16.5C6 18.2 8.7 19.5 12 19.5C15.3 19.5 18 18.2 18 16.5V11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
                         <path d="M22 9V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
                     </svg>
                 </div>
-                <div>
-                    <div class="brand-title-row">
-                        <h1>استودیو دانلود کلاس آنلاین</h1>
-                    </div>
-                    <p>تحلیل هوشمند Adobe Connect و استخراج ویس، ویدیو، PDF و چت با کیفیت انتخابی</p>
+                <div class="brand-text">
+                    <h1>استودیو کلاس آنلاین</h1>
+                    <p>دانلود و استخراج هوشمند ویس، ویدیو و جزوه</p>
                 </div>
             </div>
 
             <div class="header-actions">
-                <button class="pill-btn storage-pill" id="openStorageBtn" type="button" title="مدیریت حافظه و فایل‌های ساخته‌شده">
+                <button class="pill-btn" id="openStorageBtn" type="button" title="مدیریت حافظه">
                     <span class="pill-dot"></span>
-                    <span>مدیریت حافظه</span>
-                    <strong id="headerStorageSize">...</strong>
+                    <span>حافظه</span>
+                    <strong id="headerStorageSize">0 B</strong>
                 </button>
-                <div class="env-badges" id="envBadges">
-                    <span class="badge badge-muted">...</span>
-                </div>
-                <button class="icon-btn" id="themeToggleBtn" type="button" title="تغییر تم روشن / تاریک" aria-label="تغییر تم">
-                    ☀️
-                </button>
+                <div class="env-badges" id="envBadges"></div>
+                <button class="icon-btn" id="themeToggleBtn" type="button" title="تغییر تم" aria-label="تغییر تم">☀️</button>
             </div>
         </header>
 
-        <!-- Stepper -->
-        <nav class="stepper" aria-label="مراحل کار">
+        <!-- Minimal Stepper -->
+        <nav class="stepper" aria-label="مراحل">
             <div class="step active" id="stepNav1">
                 <span class="step-num">۱</span>
-                <span>دریافت کلاس</span>
+                <span>دریافت</span>
             </div>
             <div class="step-line"></div>
             <div class="step" id="stepNav2">
                 <span class="step-num">۲</span>
-                <span>انتخاب هوشمند خروجی</span>
+                <span>انتخاب</span>
             </div>
             <div class="step-line"></div>
             <div class="step" id="stepNav3">
                 <span class="step-num">۳</span>
-                <span>پخش و دریافت</span>
+                <span>خروجی</span>
             </div>
         </nav>
 
         <!-- STEP 1: Input URL or ZIP -->
         <section class="card glass" id="step1">
             <div class="tabs">
-                <button class="tab active" data-tab="urlTab" type="button">🔗 لینک جلسه آنلاین</button>
-                <button class="tab" data-tab="fileTab" type="button">📦 فایل ZIP آماده / پوشه Downloads</button>
+                <button class="tab active" data-tab="urlTab" type="button">لینک جلسه</button>
+                <button class="tab" data-tab="fileTab" type="button">فایل ZIP آماده</button>
             </div>
 
             <!-- Tab 1: URL -->
@@ -83,26 +76,26 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="nameInput">نام دلخواه برای جلسه (اختیاری)</label>
+                    <label for="nameInput">نام جلسه (اختیاری)</label>
                     <input type="text" id="nameInput" placeholder="مثلاً: جلسه_اول_فیزیک">
                 </div>
 
-                <details class="advanced-box">
-                    <summary>⚙️ تنظیمات پیشرفته (کوکی ورود / SSL دانشگاه)</summary>
-                    <div class="advanced-content">
+                <details class="collapsible-box">
+                    <summary>تنظیمات پیشرفته (کوکی / SSL)</summary>
+                    <div class="collapsible-content">
                         <div class="form-group">
-                            <label for="cookieInput">کوکی BREEZESESSION یا Cookie (اختیاری — برای کلاس‌های خصوصی)</label>
+                            <label for="cookieInput">کوکی BREEZESESSION (اختیاری)</label>
                             <input type="text" id="cookieInput" dir="ltr" placeholder="BREEZESESSION=breez...">
                         </div>
                         <label class="checkbox-inline">
                             <input type="checkbox" id="insecureSslCheck">
-                            <span>نادیده گرفتن خطای گواهی SSL (برای برخی سرورهای دانشگاهی)</span>
+                            <span>نادیده گرفتن خطای گواهی SSL سرور دانشگاه</span>
                         </label>
                     </div>
                 </details>
 
                 <button class="btn btn-primary btn-lg" id="fetchBtn" type="button">
-                    <span>دانلود و تحلیل خودکار فایل‌های کلاس</span>
+                    دانلود و تحلیل خودکار کلاس
                 </button>
             </div>
 
@@ -110,18 +103,18 @@
             <div class="tab-panel" id="fileTab">
                 <div class="dropzone" id="dropzone">
                     <div class="dropzone-icon">📦</div>
-                    <p class="dropzone-title">فایل ZIP کلاس را اینجا بکشید و رها کنید</p>
-                    <p class="dropzone-sub">یا برای انتخاب از سیستم کلیک کنید</p>
+                    <p class="dropzone-title">انتخاب فایل ZIP کلاس</p>
+                    <p class="dropzone-sub">اینجا کلیک کنید یا فایل را بکشید و رها کنید</p>
                     <input type="file" id="zipFileInput" accept=".zip" hidden>
                 </div>
 
-                <div class="recent-box">
+                <div class="recent-box" id="recentZipsSection">
                     <div class="recent-header">
-                        <h3>فایل‌های ZIP اخیر در پوشه Downloads شما</h3>
-                        <button class="btn btn-ghost btn-sm" id="refreshRecentBtn" type="button">↻ بروزرسانی</button>
+                        <h3>فایل‌های ZIP اخیر در Downloads</h3>
+                        <button class="btn btn-ghost btn-sm" id="refreshRecentBtn" type="button">↻</button>
                     </div>
                     <div id="recentZipsList" class="recent-list">
-                        <p class="muted-text">در حال بررسی پوشه Downloads...</p>
+                        <p class="muted-text">در حال بررسی...</p>
                     </div>
                 </div>
             </div>
@@ -140,110 +133,110 @@
 
             <!-- Auth Required Assistant -->
             <div class="alert alert-warning hidden" id="authBox">
-                <h3>🔐 این کلاس خصوصی است و نیاز به نشست لاگین مرورگر دارد</h3>
+                <h3>🔐 این کلاس نیاز به ورود در سایت دانشگاه دارد</h3>
                 <p id="authReasonText"></p>
                 <p class="auth-tip">
-                    چون شما قبلاً در همین مرورگر وارد سایت دانشگاه شده‌اید، دکمه اول را بزنید تا مرورگر فایل را با اکانت خودتان دانلود کند؛ سپس با دکمه دوم از پوشه <strong>Downloads</strong> انتخابش کنید:
+                    ابتدا فایل را با مرورگر (که در سایت دانشگاه لاگین هستید) دانلود کنید، سپس از تب <strong>فایل ZIP آماده</strong> آن را انتخاب کنید:
                 </p>
                 <div class="auth-actions">
                     <a class="btn btn-primary" id="browserDownloadBtn" href="#" target="_blank" rel="noopener">
-                        ۱. دانلود فایل ZIP با همین مرورگر
+                        ۱. دانلود با مرورگر
                     </a>
                     <button class="btn btn-secondary" id="checkDownloadsAfterAuthBtn" type="button">
-                        ۲. انتخاب فایل دانلودشده از Downloads
+                        ۲. انتخاب فایل دانلودشده
                     </button>
                 </div>
                 <div class="auth-recent hidden" id="authRecentWrapper">
                     <div class="recent-header">
                         <h4>فایل‌های ZIP اخیر در Downloads</h4>
-                        <button class="btn btn-ghost btn-sm" id="authRefreshBtn" type="button">↻ بروزرسانی</button>
+                        <button class="btn btn-ghost btn-sm" id="authRefreshBtn" type="button">↻</button>
                     </div>
                     <div id="authRecentList" class="recent-list"></div>
                 </div>
             </div>
 
-            <!-- Error Box -->
             <div class="alert alert-error hidden" id="step1Error"></div>
         </section>
 
-        <!-- STEP 2: Dynamic Options Based on Analyzed Files -->
+        <!-- STEP 2: Dynamic Options -->
         <section class="card glass hidden" id="step2">
             <div class="section-header">
-                <div>
-                    <h2 id="analysisTitle">محتوای کشف‌شده در این کلاس</h2>
-                    <p class="muted-text" id="analysisSubtitle"></p>
+                <div class="section-header-text">
+                    <h2 id="analysisTitle">محتوای کلاس</h2>
+                    <p class="muted-text" id="analysisSubtitle">مواردی که می‌خواهید استخراج شوند را انتخاب کنید</p>
                 </div>
-                <button class="btn btn-ghost btn-sm" id="backToStep1Btn" type="button">← تغییر جلسه</button>
+                <button class="btn btn-ghost btn-sm" id="backToStep1Btn" type="button">بازگشت</button>
             </div>
 
-            <div class="summary-grid" id="summaryGrid"></div>
+            <!-- Compact Stats Strip -->
+            <div class="stats-strip" id="summaryGrid"></div>
 
             <!-- Quick Presets -->
             <div class="presets-bar">
-                <span class="presets-label">انتخاب سریع:</span>
                 <div class="presets-buttons" id="presetButtons"></div>
             </div>
 
-            <div class="form-row-2">
-                <div class="form-group">
-                    <label for="outputNameInput">نام پایه برای فایل‌های خروجی</label>
-                    <input type="text" id="outputNameInput" placeholder="نام فایل‌های خروجی">
-                </div>
-                <div class="form-group">
-                    <label for="videoQualitySelect">کیفیت و حجم ویدیوی MP4</label>
-                    <select id="videoQualitySelect">
-                        <option value="compact">کم‌حجم (مناسب تلگرام و اشتراک‌گذاری — 720p)</option>
-                        <option value="balanced" selected>استاندارد و متعادل (پیشنهادی — 1080p)</option>
-                        <option value="high">کیفیت بالا (حجم بیشتر — اصلی)</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="form-row-2">
-                <div class="form-group">
-                    <label for="audioBitrateSelect">کیفیت فایل ویس (MP3)</label>
-                    <select id="audioBitrateSelect">
-                        <option value="64k">کم‌حجم (64 kbps — عالی برای ویس کلاس)</option>
-                        <option value="128k" selected>استاندارد و شفاف (128 kbps — پیشنهادی)</option>
-                        <option value="192k">کیفیت خیلی بالا (192 kbps)</option>
-                    </select>
-                </div>
-                <div class="form-group auto-clean-field">
-                    <label>مدیریت خودکار حافظه</label>
-                    <label class="switch-card">
-                        <input type="checkbox" id="autoCleanCacheCheck">
-                        <span>پاکسازی خودکار فایل‌های کش موقت پس از اتمام ساخت خروجی</span>
-                    </label>
-                </div>
+            <div class="form-group">
+                <label for="outputNameInput">نام فایل‌های خروجی</label>
+                <input type="text" id="outputNameInput" placeholder="نام فایل‌های خروجی">
             </div>
 
             <!-- Dynamic Media Options -->
             <div class="option-group" id="mediaOptionsGroup">
-                <h3>🎬 صدا و ویدیوی کلاس</h3>
+                <h3>صدا و ویدیو</h3>
                 <div class="options-list" id="mediaOptionsList"></div>
             </div>
 
             <!-- Dynamic Uploaded Documents / PDFs -->
             <div class="option-group" id="docsOptionsGroup">
                 <div class="option-group-header">
-                    <h3>📄 فایل‌ها و جزوه‌های آپلودشده در کلاس</h3>
+                    <h3>فایل‌ها و جزوه‌ها</h3>
                     <button class="btn btn-ghost btn-sm hidden" id="toggleAllDocsBtn" type="button">انتخاب همه</button>
                 </div>
                 <div class="options-list" id="docsOptionsList"></div>
             </div>
 
-            <!-- Dynamic Extras (Chat & Raw ZIP) -->
+            <!-- Dynamic Extras -->
             <div class="option-group" id="extrasOptionsGroup">
-                <h3>✨ موارد تکمیلی</h3>
+                <h3>سایر موارد</h3>
                 <div class="options-list" id="extrasOptionsList"></div>
             </div>
 
+            <!-- Clean Collapsible Quality & Storage Settings -->
+            <details class="collapsible-box">
+                <summary>⚙️ تنظیمات کیفیت و پاکسازی خودکار (اختیاری)</summary>
+                <div class="collapsible-content">
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="videoQualitySelect">کیفیت ویدیوی MP4</label>
+                            <select id="videoQualitySelect">
+                                <option value="compact">کم‌حجم (720p — مناسب ارسال)</option>
+                                <option value="balanced" selected>استاندارد (1080p — پیشنهادی)</option>
+                                <option value="high">کیفیت بالا (اصلی)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="audioBitrateSelect">کیفیت ویس MP3</label>
+                            <select id="audioBitrateSelect">
+                                <option value="64k">کم‌حجم (64 kbps)</option>
+                                <option value="128k" selected>استاندارد (128 kbps)</option>
+                                <option value="192k">کیفیت بالا (192 kbps)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="checkbox-inline">
+                        <input type="checkbox" id="autoCleanCacheCheck">
+                        <span>پاکسازی خودکار فایل‌های موقت پس از اتمام ساخت خروجی</span>
+                    </label>
+                </div>
+            </details>
+
             <div class="alert alert-warning hidden" id="ffmpegWarning">
-                ⚠️ ابزار <strong>FFmpeg</strong> روی سیستم پیدا نشد. در این حالت فقط می‌توانید فایل‌های PDF/جزوه، چت و فایل ZIP خام را استخراج کنید. برای تبدیل صدا به MP3 و ساخت ویدیوی MP4، ابزار FFmpeg را نصب کنید.
+                ⚠️ ابزار <strong>FFmpeg</strong> روی سیستم پیدا نشد. فقط استخراج PDF، چت و فایل خام فعال است.
             </div>
 
             <button class="btn btn-primary btn-lg" id="processBtn" type="button">
-                ⚡ ساخت و استخراج خروجی‌های انتخابی
+                ساخت خروجی‌های انتخابی
             </button>
 
             <div class="progress-panel hidden" id="step2Progress">
@@ -259,24 +252,23 @@
             <div class="alert alert-error hidden" id="step2Error"></div>
         </section>
 
-        <!-- STEP 3: Ready Outputs + Built-in Preview Player -->
+        <!-- STEP 3: Ready Outputs + Inline Preview -->
         <section class="card glass hidden" id="step3">
             <div class="success-banner">
-                <div class="success-icon">✨</div>
-                <div>
-                    <h2>فایل‌های درخواستی شما آماده شدند!</h2>
-                    <p id="outputFolderPath" class="muted-text" dir="ltr"></p>
-                    <p id="cacheCleanedNote" class="clean-note hidden">🧹 فایل‌های موقت کش به‌صورت خودکار پاکسازی شدند تا حافظه آزاد بماند.</p>
+                <div class="success-icon">✓</div>
+                <div class="success-banner-body">
+                    <h2>فایل‌ها آماده شدند</h2>
+                    <p id="outputFolderPath" class="muted-text"></p>
+                    <p id="cacheCleanedNote" class="clean-note hidden">فایل‌های موقت کش به‌صورت خودکار پاکسازی شدند.</p>
                 </div>
             </div>
 
             <div class="result-actions-top" id="resultTopActions"></div>
 
-            <!-- Inline Media Preview Box -->
             <div class="preview-box hidden" id="mediaPreviewBox">
                 <div class="preview-header">
-                    <span id="previewTitle">پخش پیش‌نمایش</span>
-                    <button class="btn btn-ghost btn-sm" id="closePreviewBtn" type="button">✕ بستن پخش‌کننده</button>
+                    <span id="previewTitle" class="preview-title-text">پخش پیش‌نمایش</span>
+                    <button class="btn btn-ghost btn-sm" id="closePreviewBtn" type="button">✕</button>
                 </div>
                 <div id="previewContainer"></div>
             </div>
@@ -284,48 +276,43 @@
             <div class="outputs-list" id="outputsList"></div>
 
             <div class="result-footer">
-                <button class="btn btn-secondary" id="backToStep2Btn" type="button">
-                    انتخاب خروجی‌های دیگر از همین کلاس
-                </button>
-                <button class="btn btn-ghost" id="startOverBtn" type="button">
-                    شروع برای کلاس جدید
-                </button>
+                <button class="btn btn-secondary" id="backToStep2Btn" type="button">انتخاب موارد دیگر</button>
+                <button class="btn btn-ghost" id="startOverBtn" type="button">کلاس جدید</button>
             </div>
         </section>
 
         <footer class="app-footer">
             <span>توسعه‌یافته توسط <strong class="gold-text">AmiRRezA</strong></span>
             <span class="footer-sep">•</span>
-            <span>نسخه ۲.۰</span>
+            <span>نسخه ۲.۱</span>
         </footer>
     </div>
 
-    <!-- Storage & History Manager Modal -->
+    <!-- Storage Manager Modal -->
     <div class="modal-backdrop hidden" id="storageModal" role="dialog" aria-modal="true" aria-labelledby="storageModalTitle">
         <div class="modal-card glass">
             <div class="modal-header">
-                <div>
-                    <h2 id="storageModalTitle">💾 مدیریت حافظه و فایل‌ها</h2>
-                    <p class="muted-text">مشاهده، پخش، باز کردن پوشه و پاکسازی فایل‌های دانلودشده و خروجی‌ها</p>
+                <div class="modal-header-text">
+                    <h2 id="storageModalTitle">مدیریت حافظه</h2>
+                    <p class="muted-text">مشاهده و پاکسازی فایل‌های خروجی و کش موقت</p>
                 </div>
                 <button class="icon-btn" id="closeStorageBtn" type="button" aria-label="بستن">✕</button>
             </div>
 
-            <!-- Storage Bar -->
             <div class="storage-overview">
                 <div class="storage-stats-row">
                     <div class="storage-stat">
                         <span class="dot dot-output"></span>
-                        <span>خروجی‌های ساخته‌شده:</span>
+                        <span>خروجی‌ها:</span>
                         <strong id="statOutputSize">0 B</strong>
                     </div>
                     <div class="storage-stat">
                         <span class="dot dot-cache"></span>
-                        <span>کش موقت (ZIP خام):</span>
+                        <span>کش موقت:</span>
                         <strong id="statCacheSize">0 B</strong>
                     </div>
-                    <div class="storage-stat total-stat">
-                        <span>کل فضا:</span>
+                    <div class="storage-stat">
+                        <span>کل:</span>
                         <strong id="statTotalSize">0 B</strong>
                     </div>
                 </div>
@@ -333,34 +320,33 @@
                     <div class="storage-bar-output" id="storageBarOutput" style="width: 0%"></div>
                     <div class="storage-bar-cache" id="storageBarCache" style="width: 0%"></div>
                 </div>
-                <label class="switch-card compact-switch">
+                <label class="checkbox-inline compact-check">
                     <input type="checkbox" id="modalAutoCleanCheck">
-                    <span>پاکسازی خودکار کش موقت پس از هر پردازش (توصیه‌شده برای صرفه‌جویی در حافظه)</span>
+                    <span>پاکسازی خودکار کش پس از هر پردازش</span>
                 </label>
             </div>
 
-            <!-- Modal Tabs -->
             <div class="tabs modal-tabs">
                 <button class="tab active" data-storage-tab="outputsBucket" type="button">
-                    📁 خروجی‌های ساخته‌شده (<span id="outputsCountBadge">0</span>)
+                    خروجی‌ها (<span id="outputsCountBadge">0</span>)
                 </button>
                 <button class="tab" data-storage-tab="cacheBucket" type="button">
-                    🗂️ کش و فایل‌های موقت (<span id="cacheCountBadge">0</span>)
+                    کش موقت (<span id="cacheCountBadge">0</span>)
                 </button>
             </div>
 
             <div class="storage-panel active" id="outputsBucket">
                 <div class="bucket-toolbar">
-                    <button class="btn btn-ghost btn-sm" id="openOutputsRootBtn" type="button">📂 باز کردن پوشه خروجی‌ها</button>
-                    <button class="btn btn-danger-soft btn-sm" id="clearOutputsBtn" type="button">🗑️ پاکسازی همه خروجی‌ها</button>
+                    <button class="btn btn-ghost btn-sm desktop-only" id="openOutputsRootBtn" type="button">باز کردن پوشه</button>
+                    <button class="btn btn-danger-soft btn-sm" id="clearOutputsBtn" type="button">پاکسازی همه خروجی‌ها</button>
                 </div>
                 <div class="storage-list" id="storageOutputsList"></div>
             </div>
 
             <div class="storage-panel" id="cacheBucket">
                 <div class="bucket-toolbar">
-                    <button class="btn btn-ghost btn-sm" id="openCacheRootBtn" type="button">📂 باز کردن پوشه کش</button>
-                    <button class="btn btn-danger-soft btn-sm" id="clearCacheBtn" type="button">🧹 پاکسازی کل کش موقت</button>
+                    <button class="btn btn-ghost btn-sm desktop-only" id="openCacheRootBtn" type="button">باز کردن پوشه</button>
+                    <button class="btn btn-danger-soft btn-sm" id="clearCacheBtn" type="button">پاکسازی کل کش</button>
                 </div>
                 <div class="storage-list" id="storageCacheList"></div>
             </div>

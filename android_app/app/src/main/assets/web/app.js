@@ -1,6 +1,7 @@
 (() => {
     const state = {
         env: null,
+        isAndroid: false,
         settings: {
             auto_clean_cache: false,
             default_video_quality: "balanced",
@@ -14,19 +15,19 @@
 
     const $ = (id) => document.getElementById(id);
 
-    // Theme management
+    // Theme
     function applyTheme(theme) {
         document.documentElement.setAttribute("data-theme", theme);
         $("themeToggleBtn").textContent = theme === "dark" ? "☀️" : "🌙";
         try {
-            localStorage.setItem("amirreza_theme", theme);
+            localStorage.setItem("cd_theme", theme);
         } catch (_) {}
     }
 
     function initTheme() {
         let saved = "dark";
         try {
-            saved = localStorage.getItem("amirreza_theme") || "dark";
+            saved = localStorage.getItem("cd_theme") || "dark";
         } catch (_) {}
         applyTheme(saved);
     }
@@ -36,7 +37,7 @@
         applyTheme(current === "dark" ? "light" : "dark");
     });
 
-    // Formatting helpers
+    // Formatting
     function formatBytes(bytes) {
         if (!bytes || bytes <= 0) return "0 B";
         const units = ["B", "KB", "MB", "GB"];
@@ -90,11 +91,11 @@
         let res;
         try {
             res = await fetch(url, { cache: "no-store" });
-        } catch (err) {
-            throw new Error("اتصال به سرور محلی برنامه برقرار نشد. مطمئن شوید برنامه در حال اجراست (پنجره ترمینال بسته نشده باشد) و دوباره تلاش کنید.");
+        } catch (_) {
+            throw new Error("اتصال به سرور محلی برنامه برقرار نشد. مطمئن شوید برنامه باز است و دوباره تلاش کنید.");
         }
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "خطا در ارتباط با سرور محلی");
+        if (!res.ok) throw new Error(data.error || "خطا در ارتباط با سرور");
         return data;
     }
 
@@ -103,11 +104,11 @@
         try {
             res = await fetch(url, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json; charset=utf-8" },
                 body: JSON.stringify(body),
             });
-        } catch (err) {
-            throw new Error("اتصال به سرور محلی برنامه برقرار نشد. مطمئن شوید برنامه در حال اجراست (پنجره ترمینال بسته نشده باشد) و دوباره تلاش کنید.");
+        } catch (_) {
+            throw new Error("اتصال به سرور محلی برنامه برقرار نشد. مطمئن شوید برنامه باز است و دوباره تلاش کنید.");
         }
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "خطا در ارسال درخواست");
@@ -119,20 +120,22 @@
         try {
             const env = await apiGet("/api/status");
             state.env = env;
+            state.isAndroid = env.platform === "android";
+
+            if (state.isAndroid) {
+                document.querySelectorAll(".desktop-only").forEach((el) => el.classList.add("hidden"));
+            }
+
             if (env.settings) {
                 state.settings = env.settings;
                 syncSettingsToUI();
             }
-            const badges = [];
-            if (env.ffmpeg_available) {
-                badges.push('<span class="badge badge-ok">✓ FFmpeg فعال</span>');
-            } else {
-                badges.push('<span class="badge badge-warn">⚠ FFmpeg یافت نشد</span>');
-            }
-            $("envBadges").innerHTML = badges.join("");
-        } catch (err) {
-            $("envBadges").innerHTML = '<span class="badge badge-warn">خطا در وضعیت</span>';
-        }
+
+            // Only show FFmpeg warning pill if FFmpeg is missing (keep header calm & minimal)
+            $("envBadges").innerHTML = env.ffmpeg_available
+                ? ""
+                : '<span class="badge badge-warn">⚠ بدون FFmpeg</span>';
+        } catch (_) {}
     }
 
     function syncSettingsToUI() {
@@ -149,18 +152,10 @@
         } catch (_) {}
     }
 
-    $("autoCleanCacheCheck").addEventListener("change", (e) => {
-        persistSetting({ auto_clean_cache: e.target.checked });
-    });
-    $("modalAutoCleanCheck").addEventListener("change", (e) => {
-        persistSetting({ auto_clean_cache: e.target.checked });
-    });
-    $("videoQualitySelect").addEventListener("change", (e) => {
-        persistSetting({ default_video_quality: e.target.value });
-    });
-    $("audioBitrateSelect").addEventListener("change", (e) => {
-        persistSetting({ default_audio_bitrate: e.target.value });
-    });
+    $("autoCleanCacheCheck").addEventListener("change", (e) => persistSetting({ auto_clean_cache: e.target.checked }));
+    $("modalAutoCleanCheck").addEventListener("change", (e) => persistSetting({ auto_clean_cache: e.target.checked }));
+    $("videoQualitySelect").addEventListener("change", (e) => persistSetting({ default_video_quality: e.target.value }));
+    $("audioBitrateSelect").addEventListener("change", (e) => persistSetting({ default_audio_bitrate: e.target.value }));
 
     // Storage Manager
     async function refreshStorage() {
@@ -170,7 +165,7 @@
             $("headerStorageSize").textContent = formatBytes(data.total_bytes);
             renderStorageModal(data);
         } catch (_) {
-            $("headerStorageSize").textContent = "—";
+            $("headerStorageSize").textContent = "0 B";
         }
     }
 
@@ -187,11 +182,10 @@
         $("storageBarOutput").style.width = `${outPct.toFixed(1)}%`;
         $("storageBarCache").style.width = `${cachePct.toFixed(1)}%`;
 
-        // Outputs bucket
         const outList = $("storageOutputsList");
         outList.innerHTML = "";
         if (!data.output_items || data.output_items.length === 0) {
-            outList.innerHTML = '<div class="empty-note">هنوز هیچ خروجی ذخیره‌شده‌ای وجود ندارد.</div>';
+            outList.innerHTML = '<div class="empty-note">هنوز خروجی ذخیره‌شده‌ای وجود ندارد.</div>';
         } else {
             data.output_items.forEach((item) => {
                 const el = document.createElement("div");
@@ -204,22 +198,25 @@
                 `).join("");
                 el.innerHTML = `
                     <div class="storage-item-top">
-                        <div>
+                        <div class="storage-item-info">
                             <div class="storage-item-name" dir="ltr">${escapeHtml(item.name)}</div>
                             <div class="storage-item-meta">${formatBytes(item.size)} • ${item.file_count} فایل • ${formatAge(item.age_seconds)}</div>
                         </div>
                         <div class="storage-item-actions">
-                            <button class="btn btn-ghost btn-sm open-dir-btn" type="button">📂 پوشه</button>
+                            ${state.isAndroid ? "" : '<button class="btn btn-ghost btn-sm open-dir-btn" type="button">پوشه</button>'}
                             <button class="btn btn-danger-soft btn-sm del-item-btn" type="button">حذف</button>
                         </div>
                     </div>
                     ${chipsHtml ? `<div class="storage-files-chips">${chipsHtml}</div>` : ""}
                 `;
-                el.querySelector(".open-dir-btn").addEventListener("click", () => {
-                    apiPost("/api/open-folder", { path: item.path }).catch((e) => alert(e.message));
-                });
+                const openBtn = el.querySelector(".open-dir-btn");
+                if (openBtn) {
+                    openBtn.addEventListener("click", () => {
+                        apiPost("/api/open-folder", { path: item.path }).catch((e) => alert(e.message));
+                    });
+                }
                 el.querySelector(".del-item-btn").addEventListener("click", async () => {
-                    if (!confirm(`پوشه خروجی «${item.name}» برای همیشه حذف شود؟`)) return;
+                    if (!confirm(`پوشه خروجی «${item.name}» حذف شود؟`)) return;
                     const res = await apiPost("/api/storage/delete", { kind: "output", id: item.id });
                     state.storage = res.storage;
                     $("headerStorageSize").textContent = formatBytes(res.storage.total_bytes);
@@ -229,18 +226,17 @@
             });
         }
 
-        // Cache bucket
         const cacheList = $("storageCacheList");
         cacheList.innerHTML = "";
         if (!data.cache_items || data.cache_items.length === 0) {
-            cacheList.innerHTML = '<div class="empty-note">حافظه کش موقت کاملاً خالی و تمیز است. ✨</div>';
+            cacheList.innerHTML = '<div class="empty-note">حافظه کش موقت کاملاً خالی است.</div>';
         } else {
             data.cache_items.forEach((item) => {
                 const el = document.createElement("div");
                 el.className = "storage-item";
                 el.innerHTML = `
                     <div class="storage-item-top">
-                        <div>
+                        <div class="storage-item-info">
                             <div class="storage-item-name" dir="ltr">${escapeHtml(item.name)}</div>
                             <div class="storage-item-meta">${formatBytes(item.size)} • ${item.file_count} فایل موقت • ${formatAge(item.age_seconds)}</div>
                         </div>
@@ -264,9 +260,7 @@
         $("storageModal").classList.remove("hidden");
         refreshStorage();
     });
-    $("closeStorageBtn").addEventListener("click", () => {
-        $("storageModal").classList.add("hidden");
-    });
+    $("closeStorageBtn").addEventListener("click", () => $("storageModal").classList.add("hidden"));
     $("storageModal").addEventListener("click", (e) => {
         if (e.target === $("storageModal")) $("storageModal").classList.add("hidden");
     });
@@ -287,21 +281,21 @@
         if (state.storage) apiPost("/api/open-folder", { path: state.storage.cache_dir }).catch((e) => alert(e.message));
     });
     $("clearCacheBtn").addEventListener("click", async () => {
-        if (!confirm("همه فایل‌های کش موقت پاک شوند؟ (فایل‌های خروجی نهایی شما دست نمی‌خورند)")) return;
+        if (!confirm("همه فایل‌های کش موقت پاک شوند؟")) return;
         const res = await apiPost("/api/storage/clear", { kind: "cache" });
         state.storage = res.storage;
         $("headerStorageSize").textContent = formatBytes(res.storage.total_bytes);
         renderStorageModal(res.storage);
     });
     $("clearOutputsBtn").addEventListener("click", async () => {
-        if (!confirm("هشدار: همه پوشه‌های خروجی ساخته‌شده حذف شوند؟")) return;
+        if (!confirm("همه پوشه‌های خروجی حذف شوند؟")) return;
         const res = await apiPost("/api/storage/clear", { kind: "output" });
         state.storage = res.storage;
         $("headerStorageSize").textContent = formatBytes(res.storage.total_bytes);
         renderStorageModal(res.storage);
     });
 
-    // Render recent ZIPs from ~/Downloads
+    // Recent ZIPs
     async function renderRecentZips(containerId) {
         const box = $(containerId);
         box.innerHTML = '<p class="muted-text">در حال بررسی...</p>';
@@ -309,7 +303,7 @@
             const data = await apiGet("/api/recent-zips");
             const zips = data.zips || [];
             if (zips.length === 0) {
-                box.innerHTML = '<p class="muted-text">هیچ فایل ZIP اخیری در پوشه Downloads پیدا نشد.</p>';
+                box.innerHTML = '<p class="muted-text">فایل ZIP اخیری در Downloads پیدا نشد. از کادر بالا انتخاب کنید.</p>';
                 return;
             }
             box.innerHTML = "";
@@ -321,13 +315,13 @@
                         <div class="recent-item-name" dir="ltr">${escapeHtml(z.name)}</div>
                         <div class="recent-item-meta">${formatBytes(z.size)} • ${formatAge(z.age_seconds)}</div>
                     </div>
-                    <button class="btn btn-secondary btn-sm" type="button">انتخاب و تحلیل</button>
+                    <button class="btn btn-secondary btn-sm" type="button">انتخاب</button>
                 `;
                 row.querySelector("button").addEventListener("click", () => importLocalZip(z.path));
                 box.appendChild(row);
             });
-        } catch (err) {
-            box.innerHTML = `<p class="muted-text">خطا در خواندن پوشه Downloads: ${escapeHtml(err.message)}</p>`;
+        } catch (_) {
+            box.innerHTML = '<p class="muted-text">از کادر بالا فایل ZIP را انتخاب کنید.</p>';
         }
     }
 
@@ -338,13 +332,11 @@
             document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
             btn.classList.add("active");
             $(btn.dataset.tab).classList.add("active");
-            if (btn.dataset.tab === "fileTab") {
-                renderRecentZips("recentZipsList");
-            }
+            if (btn.dataset.tab === "fileTab") renderRecentZips("recentZipsList");
         });
     });
 
-    // Polling helper
+    // Polling
     function pollJob(jobId, { onUpdate, onDone, onAuthRequired, onError }) {
         if (state.pollTimer) clearInterval(state.pollTimer);
         const tick = async () => {
@@ -389,7 +381,6 @@
         $("step1ProgressMeta").textContent = meta;
     }
 
-    // Step 1A: Fetch URL
     async function handleFetchUrl() {
         resetStep1Alerts();
         const url = $("urlInput").value.trim();
@@ -445,7 +436,6 @@
         }
     }
 
-    // Step 1B: Import local ZIP
     async function importLocalZip(filePath) {
         resetStep1Alerts();
         showStep1Progress(true, 15, "در حال بارگذاری فایل ZIP...");
@@ -471,7 +461,6 @@
         }
     }
 
-    // Step 1C: Upload ZIP
     async function uploadZipFile(file) {
         if (!file || !file.name.toLowerCase().endsWith(".zip")) {
             $("step1Error").textContent = "لطفاً یک فایل با پسوند .zip انتخاب کنید.";
@@ -511,7 +500,7 @@
         }
     }
 
-    // Step 2: Dynamic Options
+    // Step 2
     function createOptionCard({ id, name, title, desc, badge, checked, disabled, dataAttrs = {} }) {
         const label = document.createElement("label");
         label.className = `option-card${checked ? " selected" : ""}${disabled ? " disabled" : ""}`;
@@ -521,13 +510,9 @@
         input.name = name || id;
         input.checked = Boolean(checked) && !disabled;
         input.disabled = Boolean(disabled);
-        Object.entries(dataAttrs).forEach(([k, v]) => {
-            input.dataset[k] = v;
-        });
+        Object.entries(dataAttrs).forEach(([k, v]) => { input.dataset[k] = v; });
 
-        input.addEventListener("change", () => {
-            label.classList.toggle("selected", input.checked);
-        });
+        input.addEventListener("change", () => label.classList.toggle("selected", input.checked));
 
         const body = document.createElement("div");
         body.className = "option-body";
@@ -549,24 +534,21 @@
         const caps = analysis.capabilities;
         const ffmpegOk = analysis.ffmpeg_available;
 
-        $("analysisTitle").textContent = `محتوای کشف‌شده در «${analysis.session_name}»`;
-        $("analysisSubtitle").textContent = "گزینه‌های زیر دقیقاً متناسب با فایل‌های واقعی همین جلسه ساخته شده‌اند:";
+        $("analysisTitle").textContent = analysis.session_name;
         $("outputNameInput").value = analysis.session_name;
         $("ffmpegWarning").classList.toggle("hidden", ffmpegOk);
         $("step2Error").classList.add("hidden");
         $("step2Progress").classList.add("hidden");
 
-        const summaryItems = [
-            { label: "مدت تخمینی جلسه", value: formatDuration(analysis.total_duration) },
-            { label: "حجم فایل کلاس", value: formatBytes(analysis.zip_size) },
-            { label: "جریان‌های صوتی", value: `${analysis.streams.audio.length} بخش` },
-            { label: "اسکرین‌شیر / ویدیو", value: `${analysis.streams.screenshare.length + analysis.streams.webcam.length} بخش` },
-            { label: "فایل / جزوه", value: `${analysis.documents.length} فایل` },
+        const stats = [
+            { label: "مدت", value: formatDuration(analysis.total_duration) },
+            { label: "حجم", value: formatBytes(analysis.zip_size) },
+            { label: "فایل‌ها", value: `${analysis.documents.length} مورد` },
         ];
-        $("summaryGrid").innerHTML = summaryItems.map((it) => `
-            <div class="summary-tile">
-                <div class="summary-tile-label">${escapeHtml(it.label)}</div>
-                <div class="summary-tile-value">${escapeHtml(it.value)}</div>
+        $("summaryGrid").innerHTML = stats.map((s) => `
+            <div class="stat-chip">
+                <span>${escapeHtml(s.label)}:</span>
+                <strong>${escapeHtml(s.value)}</strong>
             </div>
         `).join("");
 
@@ -580,7 +562,7 @@
                 id: "opt_voice_mp3",
                 title: "ویس کلاس (فقط صدا)",
                 badge: "MP3",
-                desc: `ترکیب دقیق و بدون تداخل ${analysis.streams.audio.length} جریان صوتی کلاس بر اساس زمان‌بندی واقعی`,
+                desc: `ترکیب دقیق ${analysis.streams.audio.length} بخش صوتی بدون تداخل`,
                 checked: ffmpegOk,
                 disabled: !ffmpegOk,
             }));
@@ -588,14 +570,11 @@
 
         if (caps.has_video) {
             hasAnyMedia = true;
-            const videoSourceText = caps.has_screenshare
-                ? "ترکیب تصویر اسکرین‌شیر با صدای سینک‌شده کلاس"
-                : "ترکیب تصویر وبکم با صدای سینک‌شده کلاس";
             mediaList.appendChild(createOptionCard({
                 id: "opt_class_video_mp4",
-                title: "ویدیوی کامل کلاس (تصویر + صدا)",
+                title: "ویدیوی کامل کلاس (صدا + تصویر)",
                 badge: "MP4",
-                desc: videoSourceText,
+                desc: caps.has_screenshare ? "اسکرین‌شیر همراه با صدای سینک‌شده" : "وبکم همراه با صدای سینک‌شده",
                 checked: ffmpegOk,
                 disabled: !ffmpegOk,
             }));
@@ -606,7 +585,6 @@
                 id: "opt_screenshare_only_mp4",
                 title: "فقط ویدیوی اسکرین‌شیر (بدون صدا)",
                 badge: "MP4",
-                desc: `خروجی تصویری خالص از ${analysis.streams.screenshare.length} بخش اشتراک‌گذاری صفحه`,
                 checked: false,
                 disabled: !ffmpegOk,
             }));
@@ -615,16 +593,15 @@
         if (caps.has_webcam) {
             mediaList.appendChild(createOptionCard({
                 id: "opt_webcam_mp4",
-                title: "ویدیوی وبکم استاد/کلاس",
+                title: "ویدیوی وبکم",
                 badge: "MP4",
-                desc: `در این کلاس ${analysis.streams.webcam.length} جریان وبکم تشخیص داده شد`,
                 checked: false,
                 disabled: !ffmpegOk,
             }));
         }
 
         if (!hasAnyMedia) {
-            mediaList.innerHTML = '<div class="empty-note">در این فایل هیچ جریان صوتی یا ویدیویی پیدا نشد.</div>';
+            mediaList.innerHTML = '<div class="empty-note">جریان صوتی یا ویدیویی پیدا نشد.</div>';
         }
 
         const docsList = $("docsOptionsList");
@@ -639,7 +616,7 @@
                     name: "doc_option",
                     title: doc.name,
                     badge: doc.extension,
-                    desc: `${doc.category_label} • حجم: ${formatBytes(doc.size)}${doc.source && doc.source !== "اصلی" ? ` • داخل ${doc.source}` : ""}`,
+                    desc: `${doc.category_label} • ${formatBytes(doc.size)}`,
                     checked: true,
                     disabled: false,
                     dataAttrs: { docId: doc.id },
@@ -648,7 +625,7 @@
             updateToggleDocsLabel();
         } else {
             toggleDocsBtn.classList.add("hidden");
-            docsList.innerHTML = '<div class="empty-note">در این جلسه هیچ فایل PDF، پاورپوینت یا جزوه‌ای آپلود نشده است.</div>';
+            docsList.innerHTML = '<div class="empty-note">فایل PDF یا جزوه‌ای در این کلاس آپلود نشده است.</div>';
         }
 
         const extrasList = $("extrasOptionsList");
@@ -659,7 +636,6 @@
                 id: "opt_chat_txt",
                 title: `متن چت‌های کلاس (${analysis.chat_count} پیام)`,
                 badge: "TXT",
-                desc: "ذخیره تمام پیام‌های چت کلاس به همراه زمان ارسال در یک فایل متنی مرتب",
                 checked: true,
                 disabled: false,
             }));
@@ -667,9 +643,8 @@
 
         extrasList.appendChild(createOptionCard({
             id: "opt_raw_zip",
-            title: "نگه‌داشتن فایل ZIP خام کامل جلسه",
+            title: "نگه‌داشتن فایل ZIP خام",
             badge: "ZIP",
-            desc: "کپی کردن فایل ZIP اصلی در کنار خروجی‌ها برای بایگانی",
             checked: false,
             disabled: false,
         }));
@@ -696,8 +671,7 @@
     function updateToggleDocsLabel() {
         const docs = Array.from(document.querySelectorAll('input[name="doc_option"]'));
         if (!docs.length) return;
-        const allChecked = docs.every((d) => d.checked);
-        $("toggleAllDocsBtn").textContent = allChecked ? "لغو انتخاب همه" : "انتخاب همه";
+        $("toggleAllDocsBtn").textContent = docs.every((d) => d.checked) ? "لغو همه" : "انتخاب همه";
     }
 
     function buildPresets(analysis) {
@@ -708,7 +682,7 @@
 
         if (caps.has_voice && analysis.ffmpeg_available) {
             presets.push({
-                label: "🎙️ فقط ویس",
+                label: "فقط ویس",
                 apply: () => {
                     setCheckbox("opt_voice_mp3", true);
                     setCheckbox("opt_class_video_mp4", false);
@@ -721,7 +695,7 @@
         }
         if (caps.has_video && analysis.ffmpeg_available) {
             presets.push({
-                label: "🎬 فقط ویدیو",
+                label: "فقط ویدیو",
                 apply: () => {
                     setCheckbox("opt_voice_mp3", false);
                     setCheckbox("opt_class_video_mp4", true);
@@ -734,7 +708,7 @@
         }
         if (caps.has_documents) {
             presets.push({
-                label: "📄 فقط فایل‌ها",
+                label: "فقط فایل‌ها",
                 apply: () => {
                     setCheckbox("opt_voice_mp3", false);
                     setCheckbox("opt_class_video_mp4", false);
@@ -746,7 +720,7 @@
             });
         }
         presets.push({
-            label: "⭐ همه موارد اصلی",
+            label: "همه موارد",
             apply: () => {
                 setCheckbox("opt_voice_mp3", true);
                 setCheckbox("opt_class_video_mp4", true);
@@ -767,7 +741,6 @@
         });
     }
 
-    // Step 2 -> Process
     async function handleProcess() {
         if (!state.analysis) return;
         $("step2Error").classList.add("hidden");
@@ -790,16 +763,11 @@
         };
 
         const anythingSelected =
-            options.voice_mp3 ||
-            options.class_video_mp4 ||
-            options.screenshare_only_mp4 ||
-            options.webcam_mp4 ||
-            options.document_ids.length > 0 ||
-            options.chat_txt ||
-            options.include_raw_zip;
+            options.voice_mp3 || options.class_video_mp4 || options.screenshare_only_mp4 ||
+            options.webcam_mp4 || options.document_ids.length > 0 || options.chat_txt || options.include_raw_zip;
 
         if (!anythingSelected) {
-            $("step2Error").textContent = "لطفاً حداقل یک مورد را برای استخراج انتخاب کنید.";
+            $("step2Error").textContent = "لطفاً حداقل یک مورد را انتخاب کنید.";
             $("step2Error").classList.remove("hidden");
             return;
         }
@@ -845,7 +813,7 @@
     function openPreview(item) {
         const box = $("mediaPreviewBox");
         const container = $("previewContainer");
-        $("previewTitle").textContent = `پخش پیش‌نمایش: ${item.label}`;
+        $("previewTitle").textContent = item.label;
         const url = `/api/preview?file=${encodeURIComponent(item.path)}`;
         const lower = (item.name || "").toLowerCase();
 
@@ -867,11 +835,13 @@
 
     $("closePreviewBtn").addEventListener("click", closePreview);
 
-    // Step 3: Show Ready Outputs
+    // Step 3
     function openStep3(result) {
         closePreview();
         state.outputDir = result.output_dir;
-        $("outputFolderPath").textContent = result.output_dir;
+        $("outputFolderPath").textContent = state.isAndroid
+            ? "با لمس «دانلود»، فایل در پوشه Downloads/ClassDownloader ذخیره می‌شود."
+            : result.output_dir;
         $("cacheCleanedNote").classList.toggle("hidden", !result.cache_cleaned);
 
         const topActions = $("resultTopActions");
@@ -881,22 +851,24 @@
             const dlAll = document.createElement("a");
             dlAll.className = "btn btn-success";
             dlAll.href = `/api/download?file=${encodeURIComponent(result.bundle.path)}`;
-            dlAll.textContent = `📦 دانلود یکجای همه خروجی‌ها (${formatBytes(result.bundle.size)})`;
+            dlAll.textContent = `دانلود یکجا (${formatBytes(result.bundle.size)})`;
             topActions.appendChild(dlAll);
         }
 
-        const openDirBtn = document.createElement("button");
-        openDirBtn.type = "button";
-        openDirBtn.className = "btn btn-secondary";
-        openDirBtn.textContent = "📂 باز کردن پوشه خروجی در سیستم";
-        openDirBtn.addEventListener("click", async () => {
-            try {
-                await apiPost("/api/open-folder", { path: result.output_dir });
-            } catch (err) {
-                alert(err.message);
-            }
-        });
-        topActions.appendChild(openDirBtn);
+        if (!state.isAndroid) {
+            const openDirBtn = document.createElement("button");
+            openDirBtn.type = "button";
+            openDirBtn.className = "btn btn-secondary";
+            openDirBtn.textContent = "باز کردن پوشه خروجی";
+            openDirBtn.addEventListener("click", async () => {
+                try {
+                    await apiPost("/api/open-folder", { path: result.output_dir });
+                } catch (err) {
+                    alert(err.message);
+                }
+            });
+            topActions.appendChild(openDirBtn);
+        }
 
         const list = $("outputsList");
         list.innerHTML = "";
@@ -907,7 +879,7 @@
             const row = document.createElement("div");
             row.className = "output-item";
             row.innerHTML = `
-                <div>
+                <div class="output-item-info">
                     <div class="output-item-name">${escapeHtml(item.label)}</div>
                     <div class="output-item-sub" dir="ltr">${escapeHtml(item.name)} • ${formatBytes(item.size)}</div>
                 </div>
@@ -927,14 +899,16 @@
 
     // Wire Events
     $("fetchBtn").addEventListener("click", handleFetchUrl);
-    $("urlInput").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") handleFetchUrl();
-    });
-
+    $("urlInput").addEventListener("keydown", (e) => { if (e.key === "Enter") handleFetchUrl(); });
     $("refreshRecentBtn").addEventListener("click", () => renderRecentZips("recentZipsList"));
     $("checkDownloadsAfterAuthBtn").addEventListener("click", () => {
-        $("authRecentWrapper").classList.remove("hidden");
-        renderRecentZips("authRecentList");
+        if (state.isAndroid) {
+            // On Android, switch cleanly to File tab so user can tap the system file picker
+            document.querySelector('[data-tab="fileTab"]').click();
+        } else {
+            $("authRecentWrapper").classList.remove("hidden");
+            renderRecentZips("authRecentList");
+        }
     });
     $("authRefreshBtn").addEventListener("click", () => renderRecentZips("authRecentList"));
 
@@ -947,37 +921,25 @@
             zipInput.value = "";
         }
     });
-    dropzone.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        dropzone.classList.add("dragover");
-    });
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
     dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
     dropzone.addEventListener("drop", (e) => {
         e.preventDefault();
         dropzone.classList.remove("dragover");
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            uploadZipFile(e.dataTransfer.files[0]);
-        }
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) uploadZipFile(e.dataTransfer.files[0]);
     });
 
     $("toggleAllDocsBtn").addEventListener("click", () => {
         const docs = Array.from(document.querySelectorAll('input[name="doc_option"]'));
-        const allChecked = docs.every((d) => d.checked);
-        setAllDocs(!allChecked);
+        setAllDocs(!docs.every((d) => d.checked));
     });
-
     $("docsOptionsList").addEventListener("change", (e) => {
-        if (e.target && e.target.name === "doc_option") {
-            updateToggleDocsLabel();
-        }
+        if (e.target && e.target.name === "doc_option") updateToggleDocsLabel();
     });
 
     $("processBtn").addEventListener("click", handleProcess);
     $("backToStep1Btn").addEventListener("click", () => setStep(1));
-    $("backToStep2Btn").addEventListener("click", () => {
-        closePreview();
-        setStep(2);
-    });
+    $("backToStep2Btn").addEventListener("click", () => setStep(2));
     $("startOverBtn").addEventListener("click", () => {
         closePreview();
         state.analysis = null;
@@ -985,7 +947,6 @@
         setStep(1);
     });
 
-    // Init
     initTheme();
     loadEnvStatus();
     refreshStorage();
