@@ -188,10 +188,10 @@ class LocalWebServer(
                                     put("file_name", parsed.fileName)
                                     put("domain", parsed.domain)
                                 }
-                            } catch (e: Exception) {
+                            } catch (t: Throwable) {
                                 job.status = "error"
-                                job.message = e.message ?: "خطا در دانلود"
-                                job.error = e.message
+                                job.message = t.message ?: "خطا در دانلود یا تحلیل"
+                                job.error = t.message ?: t.toString()
                             }
                         }
 
@@ -227,10 +227,10 @@ class LocalWebServer(
                                 job.progress = 100.0
                                 job.message = "تحلیل کلاس کامل شد!"
                                 job.status = "done"
-                            } catch (e: Exception) {
+                            } catch (t: Throwable) {
                                 job.status = "error"
-                                job.message = "خطا در تحلیل فایل ZIP: ${e.message}"
-                                job.error = e.message
+                                job.message = "خطا در تحلیل فایل ZIP: ${t.message ?: t.javaClass.simpleName}"
+                                job.error = t.message ?: t.toString()
                             }
                         }
                         jsonResp(JSONObject().put("job_id", job.jobId))
@@ -266,10 +266,10 @@ class LocalWebServer(
                                 job.progress = 100.0
                                 job.message = "تحلیل کلاس کامل شد!"
                                 job.status = "done"
-                            } catch (e: Exception) {
+                            } catch (t: Throwable) {
                                 job.status = "error"
-                                job.message = "فایل ZIP معتبر نیست یا خطایی رخ داد: ${e.message}"
-                                job.error = e.message
+                                job.message = "فایل ZIP معتبر نیست یا خطایی رخ داد: ${t.message ?: t.javaClass.simpleName}"
+                                job.error = t.message ?: t.toString()
                             }
                         }
                         jsonResp(JSONObject().put("job_id", job.jobId))
@@ -291,10 +291,10 @@ class LocalWebServer(
                                 job.progress = 100.0
                                 job.message = "عملیات با موفقیت به پایان رسید!"
                                 job.status = "done"
-                            } catch (e: Exception) {
+                            } catch (t: Throwable) {
                                 job.status = "error"
-                                job.message = e.message ?: "خطا در پردازش"
-                                job.error = e.message
+                                job.message = t.message ?: "خطا در پردازش"
+                                job.error = t.message ?: t.toString()
                             }
                         }
                         jsonResp(JSONObject().put("job_id", job.jobId))

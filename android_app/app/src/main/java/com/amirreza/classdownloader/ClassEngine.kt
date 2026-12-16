@@ -7,11 +7,13 @@ import com.arthenica.ffmpegkit.FFprobeKit
 import com.arthenica.ffmpegkit.ReturnCode
 import org.json.JSONArray
 import org.json.JSONObject
-import org.w3c.dom.Element
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserFactory
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -28,7 +30,6 @@ import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
-import javax.xml.parsers.DocumentBuilderFactory
 
 class AuthRequiredException(
     message: String,
@@ -346,6 +347,28 @@ class ClassEngine(private val context: Context) {
         return extracted
     }
 
+    private fun probeFlvHeaderFallback(file: File): JSONObject {
+        val result = JSONObject().apply {
+            put("duration", 0.0)
+            put("has_audio", false)
+            put("has_video", false)
+            put("width", 0)
+            put("height", 0)
+        }
+        try {
+            val header = ByteArray(9)
+            FileInputStream(file).use { fis ->
+                if (fis.read(header) >= 5 && header[0] == 'F'.code.toByte() && header[1] == 'L'.code.toByte() && header[2] == 'V'.code.toByte()) {
+                    val flags = header[4].toInt() and 0xFF
+                    result.put("has_audio", (flags and 0x04) != 0)
+                    result.put("has_video", (flags and 0x01) != 0)
+                    if (file.length() > 1024) result.put("duration", 1.0)
+                }
+            }
+        } catch (_: Throwable) {}
+        return result
+    }
+
     private fun probeMedia(file: File): JSONObject {
         val result = JSONObject().apply {
             put("duration", 0.0)
@@ -356,7 +379,7 @@ class ClassEngine(private val context: Context) {
         }
         try {
             val session = FFprobeKit.getMediaInformation(file.absolutePath)
-            val info = session.mediaInformation ?: return result
+            val info = session.mediaInformation ?: return probeFlvHeaderFallback(file)
             val dur = info.duration?.toDoubleOrNull() ?: 0.0
             result.put("duration", Math.round(dur * 100.0) / 100.0)
 
@@ -370,92 +393,167 @@ class ClassEngine(private val context: Context) {
                     result.put("height", st.height ?: 0)
                 }
             }
-        } catch (_: Exception) {}
-        return result
+            return result
+        } catch (_: Throwable) {
+            return probeFlvHeaderFallback(file)
+        }
     }
 
+    /**
+     * Streaming XML parser (XmlPullParser) — uses tiny constant RAM even on 50MB+ mainstream.xml!
+     */
     private fun parseStreamOffsets(extractDir: File): Map<String, Long> {
         val offsets = mutableMapOf<String, Long>()
-        val dbf = DocumentBuilderFactory.newInstance()
+        val factory = XmlPullParserFactory.newInstance()
 
         for (xmlName in listOf("indexstream.xml", "mainstream.xml")) {
             val xmlFile = File(extractDir, xmlName)
             if (!xmlFile.isFile) continue
             try {
-                val doc = dbf.newDocumentBuilder().parse(xmlFile)
-                val objects = doc.getElementsByTagName("Object")
-                for (i in 0 until objects.length) {
-                    val obj = objects.item(i) as? Element ?: continue
-                    val snNodes = obj.getElementsByTagName("streamName")
-                    val stNodes = obj.getElementsByTagName("startTime")
-                    if (snNodes.length == 0 || stNodes.length == 0) continue
-                    val rawName = snNodes.item(0).textContent?.trim()?.trimStart('/', '\\') ?: continue
-                    if (!rawName.startsWith("cameraVoip_") && !rawName.startsWith("screenshare_")) continue
-                    val stem = rawName.substringBeforeLast(".")
-                    val tMs = stNodes.item(0).textContent?.trim()?.toDoubleOrNull()?.toLong() ?: continue
-                    val existing = offsets[stem]
-                    if (existing == null || tMs < existing) {
-                        offsets[stem] = tMs
+                BufferedInputStream(FileInputStream(xmlFile), 64 * 1024).use { bis ->
+                    val parser = factory.newPullParser()
+                    parser.setInput(InputStreamReader(bis, Charsets.UTF_8))
+
+                    var inObject = false
+                    var currentTag = ""
+                    var objStreamName = ""
+                    var objStartTime: Long? = null
+
+                    var event = parser.eventType
+                    while (event != XmlPullParser.END_DOCUMENT) {
+                        when (event) {
+                            XmlPullParser.START_TAG -> {
+                                currentTag = parser.name ?: ""
+                                if (currentTag == "Object") {
+                                    inObject = true
+                                    objStreamName = ""
+                                    objStartTime = null
+                                }
+                            }
+                            XmlPullParser.TEXT, XmlPullParser.CDSECT -> {
+                                if (inObject) {
+                                    val txt = parser.text?.trim() ?: ""
+                                    if (txt.isNotEmpty()) {
+                                        if (currentTag == "streamName") {
+                                            objStreamName = txt.trimStart('/', '\\')
+                                        } else if (currentTag == "startTime") {
+                                            objStartTime = txt.toDoubleOrNull()?.toLong()
+                                        }
+                                    }
+                                }
+                            }
+                            XmlPullParser.END_TAG -> {
+                                val endTag = parser.name ?: ""
+                                if (endTag == "Object" && inObject) {
+                                    if ((objStreamName.startsWith("cameraVoip_") || objStreamName.startsWith("screenshare_")) && objStartTime != null) {
+                                        val stem = objStreamName.substringBeforeLast(".")
+                                        val existing = offsets[stem]
+                                        if (existing == null || objStartTime!! < existing) {
+                                            offsets[stem] = objStartTime!!
+                                        }
+                                    }
+                                    inObject = false
+                                    objStreamName = ""
+                                    objStartTime = null
+                                }
+                                currentTag = ""
+                            }
+                        }
+                        event = parser.next()
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (_: Throwable) {}
+            // indexstream.xml is small and usually has all streamAdded entries; skip huge mainstream.xml if already found
+            if (xmlName == "indexstream.xml" && offsets.isNotEmpty()) break
         }
         return offsets
     }
 
+    /**
+     * Streaming chat extractor (XmlPullParser) — safe for large recordings without OOM.
+     */
     fun extractChatMessages(extractDir: File): List<JSONObject> {
         val xmlFiles = mutableListOf<File>()
-        extractDir.listFiles()?.filter { it.isFile && it.name.lowercase().startsWith("ftchat") && it.name.lowercase().endsWith(".xml") }
+        extractDir.listFiles()
+            ?.filter { it.isFile && it.name.lowercase().startsWith("ftchat") && it.name.lowercase().endsWith(".xml") }
             ?.sortedBy { it.name }
             ?.let { xmlFiles.addAll(it) }
-        val mainXml = File(extractDir, "mainstream.xml")
-        if (mainXml.isFile) xmlFiles.add(mainXml)
+        // Only scan mainstream.xml for chat if no ftchat*.xml exists and file is <= 12MB
+        if (xmlFiles.isEmpty()) {
+            val mainXml = File(extractDir, "mainstream.xml")
+            if (mainXml.isFile && mainXml.length() <= 12L * 1024 * 1024) {
+                xmlFiles.add(mainXml)
+            }
+        }
 
-        val dbf = DocumentBuilderFactory.newInstance()
+        val factory = XmlPullParserFactory.newInstance()
         val messages = mutableListOf<JSONObject>()
         val seen = HashSet<String>()
 
         for (xmlFile in xmlFiles) {
             try {
-                val doc = dbf.newDocumentBuilder().parse(xmlFile)
-                val msgNodes = doc.getElementsByTagName("Message")
-                for (i in 0 until msgNodes.length) {
-                    val msg = msgNodes.item(i) as? Element ?: continue
-                    val timeMs = msg.getAttribute("time").toDoubleOrNull()?.toLong() ?: 0L
-                    val rawXmlText = msg.textContent ?: ""
-                    val isChat = rawXmlText.contains("sendMessage", true) || rawXmlText.contains("receiveMessage", true)
+                BufferedInputStream(FileInputStream(xmlFile), 64 * 1024).use { bis ->
+                    val parser = factory.newPullParser()
+                    parser.setInput(InputStreamReader(bis, Charsets.UTF_8))
 
+                    var msgTimeMs = 0L
+                    var isChatMsg = false
                     var sender = ""
                     var body = ""
-                    val objs = msg.getElementsByTagName("Object")
-                    for (j in 0 until objs.length) {
-                        val obj = objs.item(j) as? Element ?: continue
-                        val children = obj.childNodes
-                        for (k in 0 until children.length) {
-                            val ch = children.item(k) as? Element ?: continue
-                            val tag = ch.tagName.lowercase()
-                            val value = (ch.textContent ?: "").replace(Regex("<[^>]+>"), "").trim()
-                            if (value.isEmpty()) continue
-                            if (tag in listOf("from", "fromname", "username", "sender", "author") && sender.isEmpty()) {
-                                sender = value
-                            } else if (tag in listOf("text", "message", "body", "chatmessage") && body.isEmpty()) {
-                                body = value
+                    var currentTag = ""
+
+                    var event = parser.eventType
+                    while (event != XmlPullParser.END_DOCUMENT) {
+                        when (event) {
+                            XmlPullParser.START_TAG -> {
+                                currentTag = (parser.name ?: "").lowercase()
+                                if (currentTag == "message") {
+                                    msgTimeMs = parser.getAttributeValue(null, "time")?.toDoubleOrNull()?.toLong() ?: 0L
+                                    isChatMsg = false
+                                    sender = ""
+                                    body = ""
+                                }
+                            }
+                            XmlPullParser.TEXT, XmlPullParser.CDSECT -> {
+                                val raw = parser.text ?: ""
+                                val cleaned = raw.replace(Regex("<[^>]+>"), "").trim()
+                                if (cleaned.isNotEmpty()) {
+                                    when (currentTag) {
+                                        "string", "method" -> {
+                                            if (cleaned.contains("sendMessage", true) || cleaned.contains("receiveMessage", true)) {
+                                                isChatMsg = true
+                                            }
+                                        }
+                                        "from", "fromname", "username", "sender", "author" -> {
+                                            if (sender.isEmpty()) sender = cleaned
+                                        }
+                                        "text", "message", "body", "chatmessage" -> {
+                                            if (body.isEmpty()) body = cleaned
+                                        }
+                                    }
+                                }
+                            }
+                            XmlPullParser.END_TAG -> {
+                                val endTag = (parser.name ?: "").lowercase()
+                                if (endTag == "message") {
+                                    if (body.isNotEmpty() && (isChatMsg || sender.isNotEmpty())) {
+                                        val key = "$msgTimeMs|$sender|$body"
+                                        if (seen.add(key)) {
+                                            messages.add(JSONObject().apply {
+                                                put("time_ms", msgTimeMs)
+                                                put("sender", sender.ifEmpty { "کاربر" })
+                                                put("text", body)
+                                            })
+                                        }
+                                    }
+                                }
+                                currentTag = ""
                             }
                         }
-                    }
-
-                    if (body.isNotEmpty() && (isChat || sender.isNotEmpty())) {
-                        val key = "$timeMs|$sender|$body"
-                        if (seen.add(key)) {
-                            messages.add(JSONObject().apply {
-                                put("time_ms", timeMs)
-                                put("sender", sender.ifEmpty { "کاربر" })
-                                put("text", body)
-                            })
-                        }
+                        event = parser.next()
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (_: Throwable) {}
         }
 
         messages.sortBy { it.getLong("time_ms") }
@@ -524,6 +622,14 @@ class ClassEngine(private val context: Context) {
             val ext = file.extension.lowercase()
 
             if (ext == "flv") {
+                // Skip Adobe Connect internal data-only FLVs (no audio/video)
+                if (lower.startsWith("indexstream") || lower.startsWith("mainstream") ||
+                    lower.startsWith("transcriptstream") || lower.startsWith("ftchat") ||
+                    lower.startsWith("ftcontent") || lower.startsWith("ftstage") ||
+                    lower.startsWith("telephony")
+                ) {
+                    continue
+                }
                 val probe = probeMedia(file)
                 val stem = file.nameWithoutExtension
                 val offsetMs = streamOffsets[stem] ?: 0L
